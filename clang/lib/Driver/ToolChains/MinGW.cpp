@@ -151,6 +151,9 @@ void tools::MinGW::Linker::ConstructJob(Compilation &C, const JobAction &JA,
   case llvm::Triple::mipsel:
     CmdArgs.push_back("mipspe");
     break;
+  case llvm::Triple::loongarch64:
+    CmdArgs.push_back("loongarch64pe");
+    break;
   default:
     D.Diag(diag::err_target_unknown_triple) << TC.getEffectiveTriple().str();
   }

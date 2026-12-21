@@ -273,7 +273,9 @@ void LoongArchTargetInfo::getTargetDefines(const LangOptions &Opts,
     Builder.defineMacro("__loongarch_scq", Twine(1));
 
   StringRef ABI = getABI();
-  if (ABI == "lp64d" || ABI == "lp64f" || ABI == "lp64s")
+  if (getTriple().isLoongArch64() && getTriple().isOSWindows())
+    Builder.defineMacro("_M_LOONGARCH64");
+  else if (getLongWidth() == 64 && GRLen == 64)
     Builder.defineMacro("__loongarch_lp64");
   else if (ABI == "ilp32d" || ABI == "ilp32f" || ABI == "ilp32s")
     Builder.defineMacro("__loongarch_ilp32");

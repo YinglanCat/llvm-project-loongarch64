@@ -183,6 +183,27 @@ public:
       MaxAtomicInlineWidth = 128;
   }
 };
+
+class LLVM_LIBRARY_VISIBILITY LoongArch64LLP64TargetInfo
+    : public LoongArch64TargetInfo {
+public:
+  LoongArch64LLP64TargetInfo(const llvm::Triple &Triple,
+                             const TargetOptions &Opts)
+      : LoongArch64TargetInfo(Triple, Opts) {
+    LongWidth = LongAlign = 32;
+    LongDoubleWidth = LongDoubleAlign = 64;
+    LongDoubleFormat = &llvm::APFloat::IEEEdouble();
+    IntMaxType = Int64Type = IntPtrType = PtrDiffType = SignedLongLong;
+    SizeType = UnsignedLongLong;
+  }
+
+  CallingConvCheckResult checkCallingConvention(CallingConv CC) const override {
+    if (getTriple().isOSWindows() &&
+        (CC == CC_X86StdCall || CC == CC_X86ThisCall || CC == CC_X86FastCall))
+      return CCCR_Ignore;
+    return LoongArch64TargetInfo::checkCallingConvention(CC);
+  }
+};
 } // end namespace targets
 } // end namespace clang
 

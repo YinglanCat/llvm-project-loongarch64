@@ -145,13 +145,14 @@ void loongarch::getLoongArchTargetFeatures(const Driver &D,
                                            const ArgList &Args,
                                            std::vector<StringRef> &Features) {
   // Enable the `lsx` feature on 64-bit LoongArch by default.
-  if (Triple.isLoongArch64() && (!Args.hasArgNoClaim(options::OPT_march_EQ)))
+  if (Triple.isLoongArch64() && !Triple.isUEFI() &&
+      !Args.hasArgNoClaim(options::OPT_march_EQ))
     Features.push_back("+lsx");
 
   // -mrelax is default, unless -mno-relax is specified.
   // FIXME: Only for loongarch64, loongarch32 has not been fully verified.
   if (Args.hasFlag(options::OPT_mrelax, options::OPT_mno_relax,
-                   Triple.isLoongArch64() ? true : false))
+                   Triple.isLoongArch64() && Triple.isOSBinFormatELF()))
     Features.push_back("+relax");
   else if (Args.getLastArg(options::OPT_mno_relax))
     Features.push_back("-relax");

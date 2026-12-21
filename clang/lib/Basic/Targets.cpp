@@ -880,6 +880,12 @@ std::unique_ptr<TargetInfo> AllocateTarget(const llvm::Triple &Triple,
     }
   case llvm::Triple::loongarch64:
     switch (os) {
+    case llvm::Triple::Win32:
+      return std::make_unique<WindowsTargetInfo<LoongArch64LLP64TargetInfo>>(
+          Triple, Opts);
+    case llvm::Triple::UEFI:
+      return std::make_unique<UEFITargetInfo<LoongArch64LLP64TargetInfo>>(
+          Triple, Opts);
     case llvm::Triple::Linux:
       switch (Triple.getEnvironment()) {
       default:
