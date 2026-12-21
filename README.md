@@ -1,3 +1,52 @@
+# LoongArch64 Windows and UEFI toolchain
+
+This fork develops Clang, LLVM and LLD for LoongArch64 Windows targets and
+UEFI firmware. It builds on [sjljeh/llvm-project](https://github.com/sjljeh/llvm-project/tree/1403f48b4abba834a1c4a9a538cf399e2ecb8864),
+which is derived from [llvm/llvm-project](https://github.com/llvm/llvm-project).
+The development target is [LiberNT](https://github.com/LiberNT/LiberNT).
+
+## Choose a branch
+
+- `main` contains the host compiler, object tools and linker. Windows and UEFI
+  use COFF by default. `loongarch64-w64-mingw32-elf` keeps the explicit ELF
+  object path for the LiberNT image conversion pipeline.
+- [codex/llvm-22.1.8-libernt](https://github.com/YinglanCat/llvm-project-loongarch64/tree/codex/llvm-22.1.8-libernt)
+  tracks **LLVM 22.1.8** with two LiberNT SDK compatibility changes for the
+  target-side LLVM libraries used by Mesa llvmpipe. Use that branch when
+  building the JIT libraries rather than the host compiler.
+
+## Build the host tools
+
+From the repository root on a Linux host with CMake, Ninja and a C++ toolchain:
+
+```sh
+cmake -S llvm -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DLLVM_ENABLE_PROJECTS='clang;lld' -DLLVM_TARGETS_TO_BUILD=LoongArch \
+  -DLLVM_ENABLE_ASSERTIONS=ON
+cmake --build build --target clang lld llvm-mc llvm-readobj llvm-objdump llvm-nm llvm-dlltool llvm-cvtres
+```
+
+For freestanding code, use `build/bin/clang --target=loongarch64-unknown-uefi`
+or `--target=loongarch64-w64-mingw32` with `-ffreestanding -c`. Hosted programs
+also need a matching SDK, runtime and import libraries. The compiler defaults to
+scalar firmware code; select additional CPU features explicitly when appropriate.
+
+The LoongArch64 machine value is `0x6264`. The **COFF relocation encodings are
+provisional** and shared by this fork's [object writer](llvm/lib/Target/LoongArch/MCTargetDesc/LoongArchWinCOFFObjectWriter.cpp)
+and [LLD](lld/COFF/Target.cpp). Build both from the same revision. See the
+[relocation definitions](llvm/include/llvm/BinaryFormat/COFF.h) and
+[PE link example](lld/test/COFF/loongarch64.s).
+
+## License and provenance
+
+The LoongArch64 changes in this fork are distributed under **Apache-2.0 WITH
+LLVM-exception**, the same terms as the LLVM project. See [LICENSE.TXT](LICENSE.TXT)
+for the full text, LLVM exceptions and legacy notices. Existing third-party
+components retain their own licenses and notices. Git history identifies the
+changes made by this fork. The sections below are the parent project's README.
+
+---
+
 ### Alpha architecture reintroduced
 * Windows Alpha support for 32-bit NT4 and 64-bit Alpha
 * Linux, NetBSD and OpenBSD are implemented, but untested
