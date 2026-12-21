@@ -500,6 +500,16 @@ static int getRuntimePseudoRelocSize(uint16_t type, Triple::ArchType arch) {
     default:
       return 0;
     }
+  case Triple::loongarch64:
+    switch (type) {
+    case IMAGE_REL_LOONGARCH_ADDR64:
+      return 64;
+    case IMAGE_REL_LOONGARCH_ADDR32:
+    case IMAGE_REL_LOONGARCH_REL32:
+      return 32;
+    default:
+      return 0;
+    }
   case Triple::riscv64:
     switch (type) {
     case IMAGE_REL_RISCV64_ADDR64:
@@ -994,6 +1004,15 @@ void ImportThunkChunkRISCV64::writeTo(uint8_t *buf) const {
   write32le(buf + 4, 0x000e3e03u); // ld    t3, 0(t3)
   write32le(buf + 8, 0x000e0067u); // jr    t3
   applyRISCVPCRel32I(buf, delta);
+}
+
+void ImportThunkChunkLoongArch64::writeTo(uint8_t *buf) const {
+  uint64_t slot = impSymbol->getRVA();
+  write32le(buf, 0x1a00000c);     // pcalau12i $t0, %pc_hi20(slot)
+  write32le(buf + 4, 0x28c0018c); // ld.d $t0, $t0, %pc_lo12(slot)
+  write32le(buf + 8, 0x4c000180); // jr $t0
+  applyLoongArchHi20(buf, slot, rva);
+  applyLoongArchLo12(buf + 4, slot);
 }
 
 void ImportThunkChunkRISCV64::getFixups(

@@ -1506,6 +1506,8 @@ static codeview::CPUType toCodeViewMachine(COFF::MachineTypes machine) {
     return codeview::CPUType::PPC601;
   case COFF::IMAGE_FILE_MACHINE_R4000:
     return codeview::CPUType::MIPS;
+  case COFF::IMAGE_FILE_MACHINE_LOONGARCH64:
+    return codeview::CPUType::Unknown;
   case COFF::IMAGE_FILE_MACHINE_RISCV64:
     return codeview::CPUType::RISCV64;
   default:
@@ -2341,6 +2343,8 @@ static uint32_t getSecrelReloc(Triple::ArchType arch) {
     return COFF::IMAGE_REL_PPC_SECREL;
   case Triple::aarch64:
     return COFF::IMAGE_REL_ARM64_SECREL;
+  case Triple::loongarch64:
+    return COFF::IMAGE_REL_LOONGARCH_SECREL;
   case Triple::riscv64:
     return COFF::IMAGE_REL_RISCV64_SECREL;
   default:

@@ -48,6 +48,7 @@ static const auto I386 = llvm::COFF::IMAGE_FILE_MACHINE_I386;
 static const auto IA64 = llvm::COFF::IMAGE_FILE_MACHINE_IA64;
 static const auto ALPHA = llvm::COFF::IMAGE_FILE_MACHINE_ALPHA;
 static const auto ALPHA64 = llvm::COFF::IMAGE_FILE_MACHINE_ALPHA64;
+static const auto LOONGARCH64 = llvm::COFF::IMAGE_FILE_MACHINE_LOONGARCH64;
 static const auto RISCV64 = llvm::COFF::IMAGE_FILE_MACHINE_RISCV64;
 
 inline bool isAnyAlpha(llvm::COFF::MachineTypes m) {

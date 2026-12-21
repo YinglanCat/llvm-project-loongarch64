@@ -131,6 +131,9 @@ void applyRISCVSImm12(uint8_t *off, int64_t v);
 void applyRISCVPCRel32I(uint8_t *off, int64_t delta);
 int64_t readRISCVJalImm(const uint8_t *off);
 
+void applyLoongArchHi20(uint8_t *off, uint64_t s, uint64_t p);
+void applyLoongArchLo12(uint8_t *off, uint64_t s);
+
 } // namespace lld::coff
 
 #endif

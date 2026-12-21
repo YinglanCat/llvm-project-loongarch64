@@ -1397,6 +1397,8 @@ ImportThunkChunk *ImportFile::makeImportThunk() {
     return make<ImportThunkChunkAlpha64>(symtab.ctx, impSym);
   case IMAGE_FILE_MACHINE_R4000:
     return make<ImportThunkChunkMIPS>(symtab.ctx, impSym);
+  case LOONGARCH64:
+    return make<ImportThunkChunkLoongArch64>(symtab.ctx, impSym);
   case IMAGE_FILE_MACHINE_POWERPC:
     return make<ImportThunkChunkPPC>(symtab.ctx, impSym);
   case IMAGE_FILE_MACHINE_IA64:
@@ -1681,6 +1683,8 @@ MachineTypes BitcodeFile::getMachineType(const llvm::lto::InputFile *obj) {
     return t.isWindowsArm64EC() ? ARM64EC : ARM64;
   case Triple::ia64:
     return IMAGE_FILE_MACHINE_IA64;
+  case Triple::loongarch64:
+    return IMAGE_FILE_MACHINE_LOONGARCH64;
   case Triple::riscv64:
     return RISCV64;
   default:

@@ -19,6 +19,9 @@ ARM-SAME: -machine:arm
 ARM-SAME: -alternatename:__image_base__=__ImageBase
 ARM-SAME: foo.o
 
+RUN: ld.lld -### foo.o -m loongarch64pe 2>&1 | FileCheck -check-prefix=LA64 %s
+LA64: -machine:loongarch64
+
 RUN: ld.lld -### foo.o -m arm64pe 2>&1 | FileCheck -check-prefix=ARM64 %s
 ARM64:      -out:a.exe
 ARM64-SAME: -machine:arm64

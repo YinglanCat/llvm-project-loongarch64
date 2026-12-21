@@ -834,6 +834,46 @@ getBaserelMIPS(COFFLinkerContext &ctx, const TargetInfo &target,
   }
 }
 
+void applyLoongArchHi20(uint8_t *off, uint64_t s, uint64_t p) {
+  uint32_t insn = read32le(off);
+  int64_t addend = SignExtend64<20>(insn >> 5);
+  int64_t pages = ((int64_t(s) + addend + 0x800) >> 12) - int64_t(p >> 12);
+  if (!isInt<20>(pages)) {
+    error("LoongArch PCALA_HI20 relocation out of range");
+    return;
+  }
+  write32le(off, (insn & ~0x1ffffe0) | ((pages & 0xfffff) << 5));
+}
+
+void applyLoongArchLo12(uint8_t *off, uint64_t s) {
+  uint32_t insn = read32le(off);
+  uint32_t lo = (s + (insn >> 10)) & 0xfff;
+  if ((insn >> 26) == 0x13) {
+    if (lo & 3) {
+      error("LoongArch JIRL target is not 4-byte aligned");
+      return;
+    }
+    write32le(off, (insn & ~0x3fffc00) |
+                       ((uint32_t(SignExtend32<12>(lo)) >> 2 & 0xffff) << 10));
+    return;
+  }
+  write32le(off, (insn & ~0x3ffc00) | (lo << 10));
+}
+
+static void applyLoongArchBranch(uint8_t *off, int64_t delta, unsigned bits) {
+  uint32_t insn = read32le(off);
+  uint32_t highMask = maskTrailingOnes<uint32_t>(bits - 16);
+  uint32_t imm = ((insn >> 10) & 0xffff) | ((insn & highMask) << 16);
+  delta += SignExtend64(imm, bits) * 4;
+  if (!isIntN(bits + 2, delta) || (delta & 3)) {
+    error("LoongArch B" + Twine(bits) + " target out of range or misaligned");
+    return;
+  }
+  uint32_t value = uint32_t(delta) >> 2;
+  write32le(off, (insn & ~(0x3fffc00 | highMask)) | ((value & 0xffff) << 10) |
+                     ((value >> 16) & highMask));
+}
+
 
 namespace {
 
@@ -2301,6 +2341,91 @@ getBaserelRISCV64(const coff_relocation &rel) {
   }
 }
 
+class LoongArch64TargetInfo final : public TargetInfo {
+public:
+  using TargetInfo::TargetInfo;
+
+  void applyRelocation(const SectionChunk &sec, uint8_t *off,
+                       const coff_relocation &rel, OutputSection *os,
+                       uint64_t s, uint64_t p) const override {
+    if (rel.Type == IMAGE_REL_LOONGARCH_ABSOLUTE)
+      return;
+    unsigned size = 4;
+    if (rel.Type == IMAGE_REL_LOONGARCH_SECTION)
+      size = 2;
+    if (rel.Type == IMAGE_REL_LOONGARCH_ADDR64 ||
+        rel.Type == IMAGE_REL_LOONGARCH_CALL36)
+      size = 8;
+    if (rel.VirtualAddress > sec.getSize() ||
+        size > sec.getSize() - rel.VirtualAddress) {
+      error("LoongArch relocation extends beyond section in " +
+            toString(sec.file));
+      return;
+    }
+    int64_t delta = int64_t(s) - int64_t(p);
+    switch (rel.Type) {
+    case IMAGE_REL_LOONGARCH_ADDR32: {
+      uint64_t va = s + ctx.config.imageBase + int32_t(read32le(off));
+      if (!isUInt<32>(va))
+        return error("LoongArch ADDR32 relocation out of range in " +
+                     toString(sec.file));
+      write32le(off, va);
+      return;
+    }
+    case IMAGE_REL_LOONGARCH_ADDR32NB:
+      return add32(off, s);
+    case IMAGE_REL_LOONGARCH_ADDR64:
+      return add64(off, s + ctx.config.imageBase);
+    case IMAGE_REL_LOONGARCH_REL32:
+      delta += int32_t(read32le(off)) - int64_t(4);
+      if (!isInt<32>(delta))
+        return error("LoongArch REL32 relocation out of range in " +
+                     toString(sec.file));
+      return write32le(off, delta);
+    case IMAGE_REL_LOONGARCH_SECTION:
+      return applySecIdx(off, os, ctx.outputSections.size());
+    case IMAGE_REL_LOONGARCH_SECREL:
+      return applySecRel(&sec, off, os, s);
+    case IMAGE_REL_LOONGARCH_B16:
+      return applyLoongArchBranch(off, delta, 16);
+    case IMAGE_REL_LOONGARCH_B21:
+      return applyLoongArchBranch(off, delta, 21);
+    case IMAGE_REL_LOONGARCH_B26:
+      return applyLoongArchBranch(off, delta, 26);
+    case IMAGE_REL_LOONGARCH_PCALA_HI20:
+      return applyLoongArchHi20(off, s, p);
+    case IMAGE_REL_LOONGARCH_PCALA_LO12:
+      return applyLoongArchLo12(off, s);
+    case IMAGE_REL_LOONGARCH_CALL36: {
+      uint32_t hi = read32le(off), lo = read32le(off + 4);
+      if ((hi >> 25) != 0xf || (lo >> 26) != 0x13 ||
+          (hi & 31) != ((lo >> 5) & 31) || (lo & 0x3fffc00))
+        return error("LoongArch CALL36 requires a pcaddu18i/jirl pair in " +
+                     toString(sec.file));
+      delta += SignExtend64<20>(hi >> 5);
+      if ((delta & 3) || !isInt<38>(delta + 0x20000))
+        return error("LoongArch CALL36 target out of range or misaligned");
+      uint32_t pages = (delta + 0x20000) >> 18;
+      write32le(off, (hi & ~0x1ffffe0) | ((pages & 0xfffff) << 5));
+      write32le(off + 4, lo | (((delta >> 2) & 0xffff) << 10));
+      return;
+    }
+    default:
+      return TargetInfo::applyRelocation(sec, off, rel, os, s, p);
+    }
+  }
+
+  std::optional<BaserelInfo>
+  getBaserel(const SectionChunk &, const coff_relocation &rel, uint64_t,
+             std::optional<uint16_t>) const override {
+    if (rel.Type == IMAGE_REL_LOONGARCH_ADDR64)
+      return makeBaserel(rel, IMAGE_REL_BASED_DIR64);
+    if (rel.Type == IMAGE_REL_LOONGARCH_ADDR32)
+      return makeBaserel(rel, IMAGE_REL_BASED_HIGHLOW);
+    return std::nullopt;
+  }
+};
+
 class RISCV64TargetInfo final : public TargetInfo {
 public:
   using TargetInfo::TargetInfo;
@@ -2353,6 +2478,8 @@ std::unique_ptr<TargetInfo> createTargetInfo(COFFLinkerContext &ctx,
     return std::make_unique<PPCTargetInfo>(ctx);
   case IMAGE_FILE_MACHINE_IA64:
     return std::make_unique<IA64TargetInfo>(ctx);
+  case IMAGE_FILE_MACHINE_LOONGARCH64:
+    return std::make_unique<LoongArch64TargetInfo>(ctx);
   case IMAGE_FILE_MACHINE_RISCV64:
     return std::make_unique<RISCV64TargetInfo>(ctx);
   default:

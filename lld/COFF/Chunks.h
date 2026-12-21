@@ -692,6 +692,17 @@ public:
   }
 };
 
+class ImportThunkChunkLoongArch64 : public ImportThunkChunk {
+public:
+  ImportThunkChunkLoongArch64(COFFLinkerContext &ctx, Defined *s)
+      : ImportThunkChunk(ctx, s) {
+    setAlignment(4);
+  }
+  size_t getSize() const override { return 12; }
+  void writeTo(uint8_t *buf) const override;
+  MachineTypes getMachine() const override { return LOONGARCH64; }
+};
+
 class ImportThunkChunkMIPS : public ImportThunkChunk {
 public:
   explicit ImportThunkChunkMIPS(COFFLinkerContext &ctx, Defined *s)
