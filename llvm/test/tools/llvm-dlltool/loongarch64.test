@@ -1,0 +1,25 @@
+; RUN: llvm-dlltool -m loongarch64 -d %s -l %t.lib
+; RUN: llvm-readobj --file-headers --relocations %t.lib | FileCheck %s --check-prefix=OBJECT
+; RUN: llvm-readobj --coff-imports %t.lib | FileCheck %s --check-prefix=IMPORT
+
+; The import-library objects carry IMAGE_FILE_MACHINE_LOONGARCH64 and the
+; provisional ADDR32NB relocation that the COFF object writer emits for the
+; import address table entries.
+
+LIBRARY test.dll
+EXPORTS
+TestFunction
+TestData DATA
+
+; OBJECT: Format: COFF-LOONGARCH64
+; OBJECT: Machine: IMAGE_FILE_MACHINE_LOONGARCH64 (0x6264)
+; OBJECT: IMAGE_REL_LOONGARCH_ADDR32NB
+; OBJECT-NOT: IMAGE_REL_LOONGARCH_ABSOLUTE
+
+; IMPORT: Format: COFF-import-file-LOONGARCH64
+; IMPORT: Type: code
+; IMPORT: Export name: TestFunction
+; IMPORT: Symbol: __imp_TestFunction
+; IMPORT: Type: data
+; IMPORT: Export name: TestData
+; IMPORT: Symbol: __imp_TestData

@@ -50,6 +50,7 @@ const char big_archive[] = "<bigaf>\x0A";
 const char zos_archive[] = "\x5A\x4C\x81\x99\x83\x88\x6E\x15";
 const char bitcode[] = "\xde\xc0\x17\x0b";
 const char coff_object[] = "\x00\x00......";
+const char coff_loongarch64[] = "\x64\x62......";
 const char coff_bigobj[] =
     "\x00\x00\xff\xff\x00\x02......"
     "\xc7\xa1\xba\xd1\xee\xba\xa9\x4b\xaf\x20\xfa\xf6\x6a\xa4\xdc\xb8";
@@ -106,6 +107,8 @@ TEST_F(MagicTest, Magic) {
       {"zos_archive", zos_archive, sizeof(zos_archive), file_magic::archive},
       DEFINE(bitcode),
       DEFINE(coff_object),
+      {"coff_loongarch64", coff_loongarch64, sizeof(coff_loongarch64),
+       file_magic::coff_object},
       {"coff_bigobj", coff_bigobj, sizeof(coff_bigobj),
        file_magic::coff_object},
       DEFINE(coff_import_library),

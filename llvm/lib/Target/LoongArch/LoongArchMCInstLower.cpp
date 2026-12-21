@@ -164,6 +164,18 @@ static MCOperand lowerSymbolOperand(const MachineOperand &MO, MCSymbol *Sym,
     // TODO: Handle more target-flags.
   }
 
+  bool Relax = LoongArchII::hasRelaxFlag(MO);
+  if ((Ctx.getTargetTriple().isOSBinFormatCOFF() ||
+       Ctx.getTargetTriple().isOSWindows()) &&
+      MO.isGlobal() &&
+      MO.getGlobal()->hasDLLImportStorageClass() &&
+      (Kind == ELF::R_LARCH_GOT_PC_HI20 || Kind == ELF::R_LARCH_GOT_PC_LO12)) {
+    Relax = false;
+    Sym = Ctx.getOrCreateSymbol(Twine("__imp_") + Sym->getName());
+    Kind = Kind == ELF::R_LARCH_GOT_PC_HI20 ? ELF::R_LARCH_PCALA_HI20
+                                            : ELF::R_LARCH_PCALA_LO12;
+  }
+
   const MCExpr *ME = MCSymbolRefExpr::create(Sym, Ctx);
 
   if (!MO.isJTI() && !MO.isMBB() && MO.getOffset())
@@ -171,7 +183,7 @@ static MCOperand lowerSymbolOperand(const MachineOperand &MO, MCSymbol *Sym,
         ME, MCConstantExpr::create(MO.getOffset(), Ctx), Ctx);
 
   if (Kind != LoongArchMCExpr::VK_None)
-    ME = LoongArchMCExpr::create(ME, Kind, Ctx, LoongArchII::hasRelaxFlag(MO));
+    ME = LoongArchMCExpr::create(ME, Kind, Ctx, Relax);
   return MCOperand::createExpr(ME);
 }
 

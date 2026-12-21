@@ -1,0 +1,7 @@
+RUN: llvm-cvtres /machine:LOONGARCH64 /out:%t %p/Inputs/test_resource.res
+RUN: llvm-readobj -h -r --coff-resources %t | FileCheck %s
+
+CHECK: Machine: IMAGE_FILE_MACHINE_LOONGARCH64 (0x6264)
+CHECK: .rsrc$01 {
+CHECK-COUNT-8: IMAGE_REL_LOONGARCH_ADDR32NB
+CHECK: Total Number of Resources: 8

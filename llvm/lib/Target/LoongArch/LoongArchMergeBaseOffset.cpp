@@ -332,6 +332,11 @@ static void foldOffset(MachineInstr &Hi20, MachineInstr &Lo12,
 //                                                                    |
 //        TailAdd: add.d  vreg4, vreg2, voff       <------------------+
 //
+static bool fitsRelocation(const MachineInstr &Hi20, int64_t Offset) {
+  return !Hi20.getMF()->getTarget().getTargetTriple().isOSBinFormatCOFF() ||
+         isInt<20>(Offset);
+}
+
 static bool foldLargeOffset(MachineInstr &Hi20, MachineInstr &Lo12,
                             MachineInstr *&Lo20, MachineInstr *&Hi12,
                             MachineInstr *&Last, MachineInstr &TailAdd,
@@ -431,7 +436,7 @@ static bool foldLargeOffset(MachineInstr &Hi20, MachineInstr &Lo12,
   int64_t Offset = Val;
 
   // Can't fold if the offset is not extracted.
-  if (!Offset)
+  if (!Offset || !fitsRelocation(Hi20, Offset))
     return false;
 
   foldOffset(Hi20, Lo12, Lo20, Hi12, Last, TailAdd, Offset, MRI);
@@ -489,6 +494,8 @@ static bool detectAndFoldOffset(MachineInstr &Hi20, MachineInstr &Lo12,
       if (TailTail.getOpcode() == LoongArch::ADDI_W ||
           TailTail.getOpcode() == LoongArch::ADDI_D) {
         Offset += TailTail.getOperand(2).getImm();
+        if (!fitsRelocation(Hi20, Offset))
+          return false;
         LLVM_DEBUG(dbgs() << "  Offset Instrs: " << Tail << TailTail);
         foldOffset(Hi20, Lo12, Lo20, Hi12, Last, TailTail, Offset, MRI);
         Tail.eraseFromParent();
@@ -496,6 +503,8 @@ static bool detectAndFoldOffset(MachineInstr &Hi20, MachineInstr &Lo12,
       }
     }
 
+    if (!fitsRelocation(Hi20, Offset))
+      return false;
     LLVM_DEBUG(dbgs() << "  Offset Instr: " << Tail);
     foldOffset(Hi20, Lo12, Lo20, Hi12, Last, Tail, Offset, MRI);
     return true;
@@ -733,7 +742,7 @@ static bool foldIntoMemoryOps(MachineInstr &Hi20, MachineInstr &Lo12,
   if (!ST->is64Bit())
     NewOffset = SignExtend64<32>(NewOffset);
   // We can only fold simm32 offsets.
-  if (!isInt<32>(NewOffset))
+  if (!isInt<32>(NewOffset) || !fitsRelocation(Hi20, NewOffset))
     return false;
 
   // Folding changes the value represented by DestReg, so its debug users can

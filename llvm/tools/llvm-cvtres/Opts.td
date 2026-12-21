@@ -4,7 +4,7 @@ include "llvm/Option/OptParser.td"
 
 def DEFINE : Joined<["/", "-"], "DEFINE:">, HelpText<"Define a symbol in the output object">, MetaVarName<"symbol">;
 def FOLDDUPS : Flag<["/", "-"], "FOLDDUPS">, HelpText<"Fold duplicate resources">;
-def MACHINE : Joined<["/", "-"], "MACHINE:">, HelpText<"Machine architecture">, MetaVarName<"{ARM|ARM64|EBC|IA64|X64|X86}">;
+def MACHINE : Joined<["/", "-"], "MACHINE:">, HelpText<"Machine architecture">, MetaVarName<"{ARM|ARM64|EBC|IA64|LOONGARCH64|X64|X86}">;
 def NOLOGO : Flag<["/", "-"], "NOLOGO">, HelpText<"Suppress copyright banner">;
 def OUT : Joined<["/", "-"], "OUT:">, HelpText<"Output file">, MetaVarName<"filename">;
 def READONLY : Flag<["/", "-"], "READONLY">, HelpText<"Make resource section read-only">;

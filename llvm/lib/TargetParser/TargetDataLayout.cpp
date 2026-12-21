@@ -7,6 +7,7 @@
 //===----------------------------------------------------------------------===//
 
 #include "llvm/ADT/StringRef.h"
+#include "llvm/ADT/Twine.h"
 #include "llvm/TargetParser/ARMTargetParser.h"
 #include "llvm/TargetParser/Triple.h"
 using namespace llvm;
@@ -102,7 +103,8 @@ static std::string computeCSKYDataLayout(const Triple &TT) {
 
 static std::string computeLoongArchDataLayout(const Triple &TT) {
   if (TT.isLoongArch64())
-    return "e-m:e-p:64:64-i64:64-i128:128-n32:64-S128";
+    return ("e" + getManglingComponent(TT) +
+            "-p:64:64-i64:64-i128:128-n32:64-S128").str();
   assert(TT.isLoongArch32() && "only LA32 and LA64 are currently supported");
   return "e-m:e-p:32:32-i64:64-n32-S128";
 }

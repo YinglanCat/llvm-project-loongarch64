@@ -5134,6 +5134,8 @@ SDValue LoongArchTargetLowering::lowerGlobalAddress(SDValue Op,
       CM = *GCM;
   }
 
+  if (Subtarget.getTargetTriple().isOSBinFormatCOFF())
+    return getAddr(N, DAG, CM, !GV->hasDLLImportStorageClass());
   return getAddr(N, DAG, CM, GV->isDSOLocal());
 }
 
@@ -5239,8 +5241,11 @@ LoongArchTargetLowering::lowerGlobalTLSAddress(SDValue Op,
   GlobalAddressSDNode *N = cast<GlobalAddressSDNode>(Op);
   assert(N->getOffset() == 0 && "unexpected offset in global node");
 
-  if (DAG.getTarget().useEmulatedTLS())
+  if (DAG.getTarget().useEmulatedTLS()) {
+    if (Subtarget.getTargetTriple().isOSWindows() && Subtarget.is64Bit())
+      return LowerToTLSEmulatedModel(N, DAG);
     reportFatalUsageError("the emulated TLS is prohibited");
+  }
 
   bool IsDesc = DAG.getTarget().useTLSDESC();
 
@@ -14260,7 +14265,7 @@ bool LoongArchTargetLowering::hasInlineStackProbe(
     return MF.getFunction().getFnAttribute("probe-stack").getValueAsString() ==
            "inline-asm";
 
-  return false;
+  return Subtarget.getTargetTriple().isOSWindows();
 }
 
 unsigned LoongArchTargetLowering::getStackProbeSize(const MachineFunction &MF,

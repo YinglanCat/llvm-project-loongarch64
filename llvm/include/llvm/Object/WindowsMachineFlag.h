@@ -56,6 +56,8 @@ template <typename T> Triple::ArchType getMachineArchType(T machine) {
     return llvm::Triple::ArchType::ppcle;
   case COFF::IMAGE_FILE_MACHINE_RISCV64:
     return llvm::Triple::ArchType::riscv64;
+  case COFF::IMAGE_FILE_MACHINE_LOONGARCH64:
+    return llvm::Triple::ArchType::loongarch64;
   default:
     return llvm::Triple::ArchType::UnknownArch;
   }

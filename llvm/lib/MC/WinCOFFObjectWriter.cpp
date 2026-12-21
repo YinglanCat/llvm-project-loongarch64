@@ -980,6 +980,13 @@ void WinCOFFWriter::recordRelocation(const MCFragment &F, const MCFixup &Fixup,
       NeedsSecRelSymbol = true;
       SecRelSymbolOffset = Asm->getSymbolOffset(A) + FixedValue;
     }
+  } else if (Header.Machine == COFF::IMAGE_FILE_MACHINE_LOONGARCH64 &&
+             UseSectionSymbol && A.isInSection() &&
+             (Reloc.Data.Type == COFF::IMAGE_REL_LOONGARCH_PCALA_HI20 ||
+              Reloc.Data.Type == COFF::IMAGE_REL_LOONGARCH_PCALA_LO12 ||
+              Reloc.Data.Type == COFF::IMAGE_REL_LOONGARCH_CALL36)) {
+    NeedsSecRelSymbol = true;
+    SecRelSymbolOffset = Asm->getSymbolOffset(A);
   }
 
   if (NeedsSecRelSymbol) {
@@ -989,7 +996,8 @@ void WinCOFFWriter::recordRelocation(const MCFragment &F, const MCFixup &Fixup,
       return;
     }
     Reloc.Symb = getOrCreateSecRelSymbol(A, SecRelSymbolOffset);
-    FixedValue = 0;
+    if (Header.Machine != COFF::IMAGE_FILE_MACHINE_LOONGARCH64)
+      FixedValue = 0;
   } else if (UseSectionSymbol) {
     MCSection *TargetSection = &A.getSection();
     assert(
@@ -1035,7 +1043,9 @@ void WinCOFFWriter::recordRelocation(const MCFragment &F, const MCFixup &Fixup,
        Reloc.Data.Type == COFF::IMAGE_REL_I386_REL32) ||
       (IsArm32 && Reloc.Data.Type == COFF::IMAGE_REL_ARM_REL32) ||
       (COFF::isAnyArm64(Header.Machine) &&
-       Reloc.Data.Type == COFF::IMAGE_REL_ARM64_REL32))
+       Reloc.Data.Type == COFF::IMAGE_REL_ARM64_REL32) ||
+      (Header.Machine == COFF::IMAGE_FILE_MACHINE_LOONGARCH64 &&
+       Reloc.Data.Type == COFF::IMAGE_REL_LOONGARCH_REL32))
     FixedValue += 4;
 
   if (IsArm32) {

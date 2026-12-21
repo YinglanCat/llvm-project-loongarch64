@@ -162,6 +162,10 @@ LoongArchMCCodeEmitter::getExprOpValue(const MCInst &MI, const MCOperand &MO,
       FixupKind = LoongArch::fixup_loongarch_b26;
       break;
     case ELF::R_LARCH_MARK_LA:
+      if (STI.getTargetTriple().isOSBinFormatCOFF()) {
+        FixupKind = LoongArch::fixup_loongarch_abs_hi20;
+        break;
+      }
       // Match gas behavior: generate `R_LARCH_MARK_LA` relocation when using
       // `la.abs`.
       Fixups.push_back(
@@ -219,7 +223,7 @@ LoongArchMCCodeEmitter::getExprOpValue(const MCInst &MI, const MCOperand &MO,
   // If linker relaxation is enabled and supported by this relocation, set
   // a bit so that if fixup is unresolved, a R_LARCH_RELAX relocation will be
   // appended.
-  if (EnableRelax && RelaxCandidate)
+  if (EnableRelax && RelaxCandidate && STI.getTargetTriple().isOSBinFormatELF())
     Fixups.back().setLinkerRelaxable();
 
   return 0;
@@ -269,7 +273,8 @@ void LoongArchMCCodeEmitter::expandAddTPRel(const MCInst &MI,
 
   // Emit the correct %le_add_r relocation for the symbol.
   addFixup(Fixups, 0, Expr, ELF::R_LARCH_TLS_LE_ADD_R);
-  if (STI.hasFeature(LoongArch::FeatureRelax))
+  if (STI.hasFeature(LoongArch::FeatureRelax) &&
+      STI.getTargetTriple().isOSBinFormatELF())
     Fixups.back().setLinkerRelaxable();
 
   // Emit a normal ADD instruction with the given operands.

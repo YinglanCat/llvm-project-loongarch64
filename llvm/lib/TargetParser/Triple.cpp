@@ -1006,7 +1006,9 @@ static Triple::ObjectFormatType getDefaultFormat(const Triple &T) {
     }
   case Triple::alpha:
   case Triple::alpha32:
-    if (T.isOSWindows())
+    return T.isOSWindows() ? Triple::COFF : Triple::ELF;
+  case Triple::loongarch64:
+    if (T.isOSWindows() || T.isUEFI())
       return Triple::COFF;
     return Triple::ELF;
   case Triple::riscv32:
@@ -1033,7 +1035,6 @@ static Triple::ObjectFormatType getDefaultFormat(const Triple &T) {
   case Triple::kalimba:
   case Triple::lanai:
   case Triple::loongarch32:
-  case Triple::loongarch64:
   case Triple::m68k:
   case Triple::mips64:
   case Triple::mips64el:

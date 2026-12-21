@@ -244,10 +244,11 @@ file_magic llvm::identify_magic(StringRef Magic) {
       return file_magic::minidump;
     break;
 
-  case 0x64: // x86-64 or ARM64 Windows.
-    // 0x5064 is the Windows COFF machine value for RISC-V 64.
+  case 0x64: // x86-64, ARM64, RISC-V 64, or LoongArch 64 Windows.
+    // 0x5064 and 0x6264 are the Windows COFF machine values for RISC-V and
+    // LoongArch 64-bit respectively.
     if (Magic[1] == char(0x86) || Magic[1] == char(0xaa) ||
-        Magic[1] == char(0x50))
+        Magic[1] == char(0x50) || Magic[1] == char(0x62))
       return file_magic::coff_object;
     break;
 

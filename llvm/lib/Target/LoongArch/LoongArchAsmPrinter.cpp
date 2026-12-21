@@ -273,10 +273,9 @@ void LoongArchAsmPrinter::emitSled(const MachineInstr &MI, SledKind Kind) {
 void LoongArchAsmPrinter::emitJumpTableInfo() {
   AsmPrinter::emitJumpTableInfo();
 
-  if (!MF->getSubtarget<LoongArchSubtarget>().getCLOpts().annotate_tablejump)
+  if (!MF->getSubtarget<LoongArchSubtarget>().getCLOpts().annotate_tablejump ||
+      !TM.getTargetTriple().isOSBinFormatELF())
     return;
-
-  assert(TM.getTargetTriple().isOSBinFormatELF());
 
   auto *LAFI = MF->getInfo<LoongArchMachineFunctionInfo>();
   unsigned EntrySize = LAFI->getJumpInfoSize();

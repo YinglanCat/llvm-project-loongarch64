@@ -26,6 +26,7 @@ namespace llvm {
 class LoongArchAsmBackend : public MCAsmBackend {
   uint8_t OSABI;
   bool Is64Bit;
+  bool IsCOFF;
   const MCTargetOptions &TargetOptions;
   DenseMap<MCSection *, const MCSymbolRefExpr *> SecToAlignSym;
   // Temporary symbol used to check whether a PC-relative fixup is resolved.

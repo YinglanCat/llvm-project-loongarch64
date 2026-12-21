@@ -106,6 +106,7 @@ enum MachineTypes : unsigned {
   IMAGE_FILE_MACHINE_EBC = 0xEBC,
   IMAGE_FILE_MACHINE_I386 = 0x14C,
   IMAGE_FILE_MACHINE_IA64 = 0x200,
+  IMAGE_FILE_MACHINE_LOONGARCH64 = 0x6264,
   IMAGE_FILE_MACHINE_M32R = 0x9041,
   IMAGE_FILE_MACHINE_MIPS16 = 0x266,
   IMAGE_FILE_MACHINE_MIPSFPU = 0x366,
@@ -137,6 +138,7 @@ template <typename T> bool is64Bit(T Machine) {
   return Machine == IMAGE_FILE_MACHINE_AMD64 ||
          Machine == IMAGE_FILE_MACHINE_ALPHA64 ||
          Machine == IMAGE_FILE_MACHINE_IA64 ||
+         Machine == IMAGE_FILE_MACHINE_LOONGARCH64 ||
          Machine == IMAGE_FILE_MACHINE_RISCV64 || isAnyArm64(Machine);
 }
 
@@ -421,6 +423,27 @@ enum RelocationTypesARM64 : unsigned {
   IMAGE_REL_ARM64_BRANCH19 = 0x000F,
   IMAGE_REL_ARM64_BRANCH14 = 0x0010,
   IMAGE_REL_ARM64_REL32 = 0x0011,
+};
+
+// LoongArch COFF relocation types are not defined by the published PE/COFF
+// specification. These values form the provisional contract between LLVM's
+// LoongArch COFF writer and LLD's COFF linker.
+// PCALA_HI20 carries a signed byte addend in its 20-bit field. PCALA_LO12
+// carries the low 12 bits, so the linker can relocate each independently.
+enum RelocationTypesLoongArch : unsigned {
+  IMAGE_REL_LOONGARCH_ABSOLUTE = 0x0000,
+  IMAGE_REL_LOONGARCH_ADDR32 = 0x0001,
+  IMAGE_REL_LOONGARCH_ADDR32NB = 0x0002,
+  IMAGE_REL_LOONGARCH_ADDR64 = 0x0003,
+  IMAGE_REL_LOONGARCH_REL32 = 0x0004,
+  IMAGE_REL_LOONGARCH_B16 = 0x0005,
+  IMAGE_REL_LOONGARCH_B21 = 0x0006,
+  IMAGE_REL_LOONGARCH_B26 = 0x0007,
+  IMAGE_REL_LOONGARCH_PCALA_HI20 = 0x0008,
+  IMAGE_REL_LOONGARCH_PCALA_LO12 = 0x0009,
+  IMAGE_REL_LOONGARCH_SECTION = 0x000A,
+  IMAGE_REL_LOONGARCH_SECREL = 0x000B,
+  IMAGE_REL_LOONGARCH_CALL36 = 0x000C,
 };
 
 enum RelocationTypesMips : unsigned {

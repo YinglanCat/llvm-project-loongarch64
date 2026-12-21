@@ -2088,6 +2088,11 @@ ParseStatus LoongArchAsmParser::parseDirective(AsmToken DirectiveID) {
   if (DirectiveID.getString() == ".option")
     return parseDirectiveOption();
 
+  if (getContext().getTargetTriple().isOSBinFormatCOFF() &&
+      (DirectiveID.getString() == ".dtprelword" ||
+       DirectiveID.getString() == ".dtpreldword"))
+    return Error(DirectiveID.getLoc(), "DTP-relative data requires ELF");
+
   if (DirectiveID.getString() == ".dtprelword")
     return parseDirectiveDtpRelWord();
 

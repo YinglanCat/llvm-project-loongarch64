@@ -38,6 +38,8 @@ MCAsmBackend *createLoongArchAsmBackend(const Target &T,
 std::unique_ptr<MCObjectTargetWriter>
 createLoongArchELFObjectWriter(uint8_t OSABI, bool Is64Bit);
 
+std::unique_ptr<MCObjectTargetWriter> createLoongArchWinCOFFObjectWriter();
+
 } // end namespace llvm
 
 // Defines symbolic names for LoongArch registers.

@@ -33,7 +33,7 @@ LoongArchAsmBackend::LoongArchAsmBackend(const MCSubtargetInfo &STI,
                                          uint8_t OSABI, bool Is64Bit,
                                          const MCTargetOptions &Options)
     : MCAsmBackend(llvm::endianness::little), OSABI(OSABI), Is64Bit(Is64Bit),
-      TargetOptions(Options) {
+      IsCOFF(STI.getTargetTriple().isOSBinFormatCOFF()), TargetOptions(Options) {
   constexpr EnumStringDef<uint16_t> RelocKindDefs[] = {
 #define ELF_RELOC(X, Y) {{#X}, Y},
 #include "llvm/BinaryFormat/ELFRelocs/LoongArch.def"
@@ -97,6 +97,8 @@ static uint64_t adjustFixupValue(const MCFixup &Fixup, uint64_t Value,
   case FK_Data_4:
   case FK_Data_8:
   case FK_Data_leb128:
+  case FK_SecRel_2:
+  case FK_SecRel_4:
   case LoongArch::fixup_loongarch_dtprel32:
   case LoongArch::fixup_loongarch_dtprel64:
     return Value;
@@ -147,8 +149,26 @@ void LoongArchAsmBackend::applyFixup(const MCFragment &F, const MCFixup &Fixup,
     return; // Doesn't change encoding.
 
   auto Kind = Fixup.getKind();
-  if (mc::isRelocation(Kind))
+  if (mc::isRelocation(Kind)) {
+    if (IsCOFF) {
+      uint32_t Bits;
+      switch (Kind) {
+      case ELF::R_LARCH_PCALA_HI20:
+      case ELF::R_LARCH_CALL36:
+        if (!isInt<20>(Value))
+          return reportOutOfRangeError(getContext(), Fixup.getLoc(), 20);
+        Bits = (Value & 0xfffff) << 5;
+        break;
+      case ELF::R_LARCH_PCALA_LO12:
+        Bits = (Value & 0xfff) << 10;
+        break;
+      default:
+        return;
+      }
+      support::endian::write32le(Data, support::endian::read32le(Data) | Bits);
+    }
     return;
+  }
   MCFixupKindInfo Info = getFixupKindInfo(Kind);
   MCContext &Ctx = getContext();
 
@@ -404,6 +424,18 @@ bool LoongArchAsmBackend::isPCRelFixupResolved(const MCSymbol *SymA,
 void LoongArchAsmBackend::addReloc(const MCFragment &F, const MCFixup &Fixup,
                                    const MCValue &Target, uint64_t &FixedValue,
                                    bool IsResolved) {
+  if (IsCOFF) {
+    if (!IsResolved && !Target.getAddSym())
+      return getContext().reportError(Fixup.getLoc(),
+                                      "COFF relocation requires a symbol");
+    const MCSymbol *Sub = Target.getSubSym();
+    if (!IsResolved && Sub && Sub->isInSection() &&
+        &Sub->getSection() != F.getParent())
+      return getContext().reportError(
+          Fixup.getLoc(),
+          "COFF subtraction requires a symbol in the current section");
+    return maybeAddReloc(F, Fixup, Target, FixedValue, IsResolved);
+  }
   uint64_t FixedValueA, FixedValueB;
   if (Target.getSubSym()) {
     assert(Target.getSpecifier() == 0 &&
@@ -477,6 +509,8 @@ void LoongArchAsmBackend::addReloc(const MCFragment &F, const MCFixup &Fixup,
 
 std::unique_ptr<MCObjectTargetWriter>
 LoongArchAsmBackend::createObjectTargetWriter() const {
+  if (IsCOFF)
+    return createLoongArchWinCOFFObjectWriter();
   return createLoongArchELFObjectWriter(OSABI, Is64Bit);
 }
 

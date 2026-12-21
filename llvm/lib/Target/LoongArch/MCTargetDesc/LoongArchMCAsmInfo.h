@@ -13,6 +13,7 @@
 #ifndef LLVM_LIB_TARGET_LOONGARCH_MCTARGETDESC_LOONGARCHMCASMINFO_H
 #define LLVM_LIB_TARGET_LOONGARCH_MCTARGETDESC_LOONGARCHMCASMINFO_H
 
+#include "llvm/MC/MCAsmInfoCOFF.h"
 #include "llvm/MC/MCAsmInfoELF.h"
 #include "llvm/MC/MCExpr.h"
 
@@ -42,6 +43,11 @@ class LoongArchMCAsmInfo : public MCAsmInfoELF {
 public:
   explicit LoongArchMCAsmInfo(const Triple &TargetTriple,
                               const MCTargetOptions &Options);
+};
+
+class LoongArchMCAsmInfoCOFF : public MCAsmInfoCOFF {
+public:
+  LoongArchMCAsmInfoCOFF(const Triple &TT, const MCTargetOptions &Options);
 };
 
 namespace LoongArch {

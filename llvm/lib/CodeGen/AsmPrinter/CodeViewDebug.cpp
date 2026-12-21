@@ -250,6 +250,7 @@ static CPUType mapArchToCVCPUType(Triple::ArchType Type, StringRef TargetCPU) {
     if (TargetCPU.equals_insensitive("620"))
       return CPUType::PPC620;
     return CPUType::PPC601;
+  case Triple::ArchType::loongarch64:
   case Triple::ArchType::UnknownArch:
     return CPUType::Unknown;
   default:

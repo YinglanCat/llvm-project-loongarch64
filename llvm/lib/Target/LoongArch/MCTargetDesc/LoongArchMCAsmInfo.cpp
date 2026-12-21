@@ -11,6 +11,7 @@
 //===----------------------------------------------------------------------===//
 
 #include "LoongArchMCAsmInfo.h"
+#include "llvm/ADT/Enum.h"
 #include "llvm/BinaryFormat/Dwarf.h"
 #include "llvm/BinaryFormat/ELF.h"
 #include "llvm/MC/MCContext.h"
@@ -250,6 +251,36 @@ LoongArchMCAsmInfo::LoongArchMCAsmInfo(const Triple &TT,
   // .bss is supported without .section.
   SectionDirectives.insert(".bss");
 
+  SpecifierExprPrintFn = [](const MCAsmInfo &MAI, raw_ostream &OS,
+                            const MCSpecifierExpr &Expr) {
+    auto S = Expr.getSpecifier();
+    bool HasSpecifier = S != 0 && S != ELF::R_LARCH_B26;
+    if (HasSpecifier)
+      OS << '%' << getLoongArchSpecifierName(S) << '(';
+    MAI.printExpr(OS, *Expr.getSubExpr());
+    if (HasSpecifier)
+      OS << ')';
+  };
+}
+
+static constexpr EnumStringDef<MCAsmInfo::AtSpecifierKind>
+    COFFAtSpecifierDefs[] = {
+        {{"IMGREL"}, MCSymbolRefExpr::VK_COFF_IMGREL32},
+};
+static constexpr auto COFFAtSpecifiers =
+    BUILD_ENUM_STRINGS(COFFAtSpecifierDefs);
+
+LoongArchMCAsmInfoCOFF::LoongArchMCAsmInfoCOFF(const Triple &TT,
+                                               const MCTargetOptions &Options)
+    : MCAsmInfoCOFF(Options) {
+  HasCOFFComdatConstants = TT.isWindowsMSVCEnvironment() || TT.isUEFI();
+  HasCOFFAssociativeComdats = !TT.isWindowsGNUEnvironment();
+  CodePointerSize = CalleeSaveStackSlotSize = 8;
+  initializeAtSpecifiers(COFFAtSpecifiers);
+  InternalSymbolPrefix = ".L";
+  AlignmentIsInBytes = false;
+  CommentString = "#";
+  DwarfRegNumForCFI = true;
   SpecifierExprPrintFn = [](const MCAsmInfo &MAI, raw_ostream &OS,
                             const MCSpecifierExpr &Expr) {
     auto S = Expr.getSpecifier();

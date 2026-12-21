@@ -25,6 +25,7 @@
 #include "llvm/MC/MCObjectWriter.h"
 #include "llvm/MC/MCRegisterInfo.h"
 #include "llvm/MC/MCSubtargetInfo.h"
+#include "llvm/MC/MCWinCOFFStreamer.h"
 #include "llvm/MC/TargetRegistry.h"
 #include "llvm/Option/LibraryOptions.h"
 #include "llvm/Support/Compiler.h"
@@ -67,7 +68,11 @@ createLoongArchMCSubtargetInfo(const Triple &TT, StringRef CPU, StringRef FS) {
 static MCAsmInfo *createLoongArchMCAsmInfo(const MCRegisterInfo &MRI,
                                            const Triple &TT,
                                            const MCTargetOptions &Options) {
-  MCAsmInfo *MAI = new LoongArchMCAsmInfo(TT, Options);
+  MCAsmInfo *MAI;
+  if (TT.isOSBinFormatCOFF())
+    MAI = new LoongArchMCAsmInfoCOFF(TT, Options);
+  else
+    MAI = new LoongArchMCAsmInfo(TT, Options);
 
   // Initial state of the frame pointer is sp(r3).
   unsigned SP = MRI.getDwarfRegNum(LoongArch::R3, true);
@@ -89,7 +94,15 @@ static MCTargetStreamer *
 createLoongArchObjectTargetStreamer(MCStreamer &S, const MCSubtargetInfo &STI) {
   return STI.getTargetTriple().isOSBinFormatELF()
              ? new LoongArchTargetELFStreamer(S, STI)
-             : nullptr;
+             : new LoongArchTargetStreamer(S);
+}
+
+static MCStreamer *
+createLoongArchCOFFStreamer(MCContext &Ctx, std::unique_ptr<MCAsmBackend> &&MAB,
+                            std::unique_ptr<MCObjectWriter> &&OW,
+                            std::unique_ptr<MCCodeEmitter> &&CE) {
+  return new MCWinCOFFStreamer(Ctx, std::move(MAB), std::move(CE),
+                               std::move(OW));
 }
 
 static MCTargetStreamer *
@@ -345,6 +358,8 @@ MCStreamer *createLoongArchELFStreamer(const Triple &T, MCContext &Context,
 extern "C" LLVM_ABI LLVM_EXTERNAL_VISIBILITY void
 LLVMInitializeLoongArchTargetMC() {
   static opt::RegisterLibraryOptions<LoongArchMCOptions> O;
+  TargetRegistry::RegisterCOFFStreamer(getTheLoongArch64Target(),
+                                       createLoongArchCOFFStreamer);
   for (Target *T : {&getTheLoongArch32Target(), &getTheLoongArch64Target()}) {
     TargetRegistry::RegisterMCRegInfo(*T, createLoongArchMCRegisterInfo);
     TargetRegistry::RegisterMCInstrInfo(*T, createLoongArchMCInstrInfo);

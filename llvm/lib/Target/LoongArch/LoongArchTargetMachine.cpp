@@ -74,6 +74,13 @@ getEffectiveLoongArchCodeModel(const Triple &TT,
   }
 }
 
+static std::unique_ptr<TargetLoweringObjectFile>
+createLoongArchObjectFile(const Triple &TT) {
+  if (TT.isOSBinFormatCOFF())
+    return std::make_unique<TargetLoweringObjectFileCOFF>();
+  return std::make_unique<LoongArchELFTargetObjectFile>();
+}
+
 LoongArchTargetMachine::LoongArchTargetMachine(
     const Target &T, const Triple &TT, StringRef CPU, StringRef FS,
     const TargetOptions &Options, std::optional<Reloc::Model> RM,
@@ -83,7 +90,7 @@ LoongArchTargetMachine::LoongArchTargetMachine(
                                getEffectiveLoongArchCodeModel(TT, CM), OL),
       CLOpts(cl::LibraryOptionsContext::get<LoongArchOptions>(
           Options.MCOptions.LibraryOptions)),
-      TLOF(std::make_unique<LoongArchELFTargetObjectFile>()) {
+      TLOF(createLoongArchObjectFile(TT)) {
   initAsmInfo();
 }
 

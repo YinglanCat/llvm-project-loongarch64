@@ -22,6 +22,7 @@
 
 namespace llvm {
 class FuncletPadInst;
+class Function;
 class GlobalValue;
 class MCExpr;
 class MCSection;
