@@ -1,3 +1,21 @@
+# LLVM 22.1.8 for the LiberNT llvmpipe runtime
+
+This branch builds the **target-side LLVM libraries** used by Mesa's software
+rasterizer. The [main branch](https://github.com/YinglanCat/llvm-project-loongarch64/tree/main)
+contains the host compiler and linker.
+
+The base is [llvmorg-22.1.8](https://github.com/llvm/llvm-project/tree/llvmorg-22.1.8).
+The source delta applies the existing [LiberNT SDK patch](https://github.com/LiberNT/LiberNT/blob/59f216bca7906194b25988c7c8dfc5cfd177a484/submodules/llvm-reactos-sdk.patch)
+to `llvm/include/llvm-c/DataTypes.h` and `llvm/lib/Support/raw_ostream.cpp`.
+Credit goes to the [LiberNT contributors](https://github.com/LiberNT/LiberNT/commits/59f216bca7906194b25988c7c8dfc5cfd177a484/submodules/llvm-reactos-sdk.patch).
+The changes select the SDK's integer and I/O header handling for `__LIBERNT__`.
+When using this branch, skip the separate SDK patch step.
+
+The LLVM source retains its [Apache 2.0 license with LLVM exceptions](LICENSE.TXT),
+including the original third-party and legacy notices. The upstream README follows.
+
+---
+
 # The LLVM Compiler Infrastructure
 
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/llvm/llvm-project/badge)](https://securityscorecards.dev/viewer/?uri=github.com/llvm/llvm-project)
